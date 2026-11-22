@@ -1,0 +1,29 @@
+# =====================================================================
+# ✅ STAGE 1: BUILDER (Chứa SDK, Compiler nặng 35MB để biên dịch code)
+# =====================================================================
+FROM alpine:latest AS builder
+WORKDIR /build
+
+# Giả lập bộ SDK/Compiler nặng 35MB và quá trình biên dịch ra file binary `/build/app-server`
+RUN dd if=/dev/zero of=/build/heavy-compiler-sdk.bin bs=1M count=35 2>/dev/null && \
+    echo '#!/bin/sh' > /build/app-server && \
+    echo 'echo "Backend API running as user: $(whoami) (UID=$(id -u))"' >> /build/app-server && \
+    chmod +x /build/app-server
+
+# =====================================================================
+# 🚀 STAGE 2: PRODUCTION RUNTIME (Siêu nhẹ, sạch sẽ & bảo mật Non-Root)
+# =====================================================================
+FROM alpine:latest AS runtime
+WORKDIR /app
+
+# 1. Tạo Non-Root User (UID 1001) để chống leo thang đặc quyền
+RUN addgroup -g 1001 -S appgroup && adduser -u 1001 -S appuser -G appgroup
+
+# 2. Chỉ nhặt ĐÚNG 1 file thực thi đã build xong từ Stage 1 (Bỏ lại toàn bộ 35MB SDK!)
+COPY --from=builder --chown=appuser:appgroup /build/app-server /app/app-server
+
+# 3. Chuyển sang chạy dưới quyền Non-Root User
+USER appuser
+
+# 4. Dùng Exec Form chuẩn mực để nhận trực tiếp tín hiệu SIGTERM
+ENTRYPOINT ["/app/app-server"]

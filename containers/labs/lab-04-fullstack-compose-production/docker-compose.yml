@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lab04-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: proddb
+    volumes:
+      - lab04_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d proddb"]
+      interval: 2s
+      timeout: 2s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - prod-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: lab04-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - lab04_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - prod-net
+
+  backend-worker:
+    image: alpine:latest
+    container_name: lab04-backend
+    init: true
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        echo "[Backend] Cả Postgres và Redis đều đã HEALTHY! Bắt đầu kiểm tra kết nối DNS nội bộ..."
+        nc -zv postgres 5432
+        nc -zv redis 6379
+        echo "[Backend] Kết nối hoàn hảo! Đang chạy vòng lặp worker (bắt SIGTERM chuẩn)..."
+        trap "echo '[Backend] Nhận SIGTERM -> Đóng kết nối êm đẹp!'; exit 0" TERM
+        while true; do sleep 2; done
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 64M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - prod-net
+
+volumes:
+  lab04_pgdata:
+  lab04_redisdata:
+
+networks:
+  prod-net:
+    driver: bridge

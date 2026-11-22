@@ -1,0 +1,33 @@
+# =====================================================================
+# 🍃 MẪU MULTI-STAGE DOCKERFILE CHUẨN PRODUCTION CHO JAVA / SPRING BOOT
+# =====================================================================
+
+# --- STAGE 1: BUILDER (Dùng JDK + Maven để tải thư viện và đóng gói JAR) ---
+FROM eclipse-temurin:21-jdk-alpine AS builder
+WORKDIR /workspace
+
+# Bước 1: Chỉ copy file pom.xml trước để tận dụng 100% Docker Layer Cache cho thư viện Maven!
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+RUN chmod +x ./mvnw && ./mvnw dependency:go-offline -B
+
+# Bước 2: Copy mã nguồn Java vào sau cùng (khi sửa code Java, bước tải Maven ở trên không chạy lại)
+COPY src src
+RUN ./mvnw package -DskipTests -B
+
+# --- STAGE 2: PRODUCTION RUNTIME (Chỉ dùng JRE nhẹ, không chứa JDK hay Maven) ---
+FROM eclipse-temurin:21-jre-alpine AS runtime
+WORKDIR /app
+
+# Tạo Non-root user bảo mật
+RUN addgroup -S spring && adduser -S spring -G spring
+
+# Chỉ copy đúng file .jar thành phẩm từ Stage 1 sang
+COPY --from=builder --chown=spring:spring /workspace/target/*.jar /app/app.jar
+
+USER spring:spring
+EXPOSE 8080
+
+# Dùng Exec Form + cấu hình JVM tối ưu cho Container (MaxRAMPercentage)
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]

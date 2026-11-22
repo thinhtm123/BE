@@ -1,0 +1,20 @@
+# ❌ DOCKERFILE VIẾT SAI (NGÂY THƠ - 1 STAGE DUY NHẤT)
+FROM alpine:latest
+WORKDIR /build
+
+# LỖI 1: Cài đặt SDK / Compiler nặng (giả lập 35MB SDK) và tải file tạm 20MB
+RUN dd if=/dev/zero of=/build/heavy-compiler-sdk.bin bs=1M count=35 2>/dev/null && \
+    dd if=/dev/zero of=/build/temp-cache.tar bs=1M count=20 2>/dev/null
+
+# LỖI 2: Xóa file tạm 20MB ở một dòng RUN RIÊNG BIỆT!
+# Vì Layer phía trên đã khóa Read-Only, lệnh rm này KHÔNG HỀ giảm 20MB của Image!
+RUN rm -f /build/temp-cache.tar
+
+# Biên dịch ra ứng dụng thành phẩm
+RUN echo '#!/bin/sh' > /build/app-server && \
+    echo 'echo "Backend API running as user: $(whoami) (UID=$(id -u))"' >> /build/app-server && \
+    chmod +x /build/app-server
+
+# LỖI 3: Không tạo user thường -> Chạy mặc định bằng quyền tối cao root (UID 0)!
+# LỖI 4: Dùng Shell Form thay vì Exec Form
+CMD /build/app-server
