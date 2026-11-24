@@ -26,26 +26,30 @@ Một cụm K8s (Cluster) gồm 2 phần: **Control Plane** (bộ não điều p
 ```
 
 ```mermaid
-flowchart TD
-    classDef master fill:#1e293b,stroke:#475569,stroke-width:2px,color:#fff;
-    classDef worker fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#fff;
-    classDef app fill:#1d4ed8,stroke:#3b82f6,stroke-width:2px,color:#fff;
+graph TD
+    classDef master fill:#1e293b,stroke:#64748b,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef worker fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef app fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff,font-weight:bold;
 
-    User["👨‍💻 Dev / CI/CD (kubectl apply)"]:::master
-    API["🛡️ kube-apiserver"]:::master
-    Etcd["🗄️ etcd (Cluster State)"]:::master
-    Sched["🧠 kube-scheduler & Controller"]:::master
+    subgraph CONTROL_PLANE ["🧠 CONTROL PLANE (MASTER NODE - BỘ NÃO ĐIỀU PHỐI)"]
+        API["🛡️ kube-apiserver<br/>(Cổng giao tiếp REST duy nhất)"]:::master
+        Etcd["🗄️ etcd<br/>(Lưu toàn bộ trạng thái Cluster)"]:::master
+        Sched["⚖️ kube-scheduler & Controller<br/>(Chọn Node & Tự phục hồi Pod)"]:::master
 
-    Kubelet["⚙️ kubelet + containerd (Worker Node)"]:::worker
-    Pod1["📦 Pod (Backend v1)"]:::app
-    Pod2["📦 Pod (Backend v1)"]:::app
+        API <--> Etcd
+        API <--> Sched
+    end
 
-    User --> API
-    API <--> Etcd
-    API <--> Sched
-    API -->|"Ra lệnh tạo 2 Pods"| Kubelet
-    Kubelet --> Pod1
-    Kubelet --> Pod2
+    subgraph WORKER_NODE ["🖥️ WORKER NODE (DATA PLANE - NƠI CHẠY APP)"]
+        Kubelet["⚙️ kubelet + containerd + kube-proxy<br/>(Nhận lệnh từ Master & Quản lý mạng)"]:::worker
+        Pod1["📦 Pod 1: Backend API v1"]:::app
+        Pod2["📦 Pod 2: Backend API v1"]:::app
+
+        Kubelet --> Pod1
+        Kubelet --> Pod2
+    end
+
+    API -->|"Ra lệnh khởi tạo & giám sát Pods"| Kubelet
 ```
 
 ---

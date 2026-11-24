@@ -43,19 +43,22 @@ Ngược lại, khi bạn tạo một **User-Defined Bridge Network** (`docker n
   - *(Trên Linux Server nếu dùng bản Docker cũ, chỉ cần thêm cờ `--add-host=host.docker.internal:host-gateway` là dùng được giống hệt trên Mac/Windows!).*
 
 ```mermaid
-flowchart LR
-    classDef cont fill:#1d4ed8,stroke:#3b82f6,stroke-width:2px,color:#fff;
-    classDef host fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#fff;
-    classDef err fill:#be123c,stroke:#f43f5e,stroke-width:2px,color:#fff;
+graph TD
+    classDef cont fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef host fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef err fill:#881337,stroke:#f43f5e,stroke-width:2px,color:#fff,font-weight:bold;
 
-    API["📦 Backend Container"]:::cont
-    Self["❌ localhost (Chính là Container API!)"]:::err
-    HostMac["🖥️ Máy Chủ Host (macOS / Linux)"]:::host
-    HostDB["🐘 Postgres đang mở ở cổng 5433 trên Host"]:::host
+    subgraph CONTAINER_NS ["📦 BÊN TRONG NET NAMESPACE CỦA CONTAINER"]
+        API["⚙️ Backend App Container"]:::cont
+        Loopback["❌ localhost:5433 (127.0.0.1)<br/>Trỏ vào chính Container -> Connection Refused!"]:::err
+        API -->|"Nếu cấu hình localhost"| Loopback
+    end
 
-    API -->|"Gọi localhost:5433 -> Lỗi Connection Refused!"| Self
-    API -->|"Gọi host.docker.internal:5433 -> Thành công!"| HostMac
-    HostMac --> HostDB
+    subgraph HOST_MACHINE ["🖥️ MÁY CHỦ HOST (macOS / Linux)"]
+        HostDB["🐘 PostgreSQL trên Máy Host (Port 5433)<br/>✅ Kết nối thành công!"]:::host
+    end
+
+    API -->|"Dùng host.docker.internal:5433"| HostDB
 ```
 
 ---

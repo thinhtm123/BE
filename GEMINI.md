@@ -44,10 +44,16 @@ Tài liệu trong kho lưu trữ này phục vụ học tập, tra cứu kiến 
    - Khối `alt / else / end` lồng ghép thường xuyên bị lỗi crash renderer / không hiển thị trên VS Code Preview.
    - ✅ Khuyên dùng: Dùng `Note over A,B: TRƯỜNG HỢP 1: ...` và `Note over A,B: TRƯỜNG HỢP 2: ...` để thể hiện luồng tuần tự rành mạch, hiển thị 100% trên mọi preview.
 
-### C. Quy tắc cho Flowchart & Subgraph
-1. **Không dùng `direction TB` hoặc `direction LR` bên trong `subgraph`:**
+### C. Quy tắc cho Flowchart & Subgraph (Tránh sơ đồ rối mắt / khó nhìn)
+1. **CẤM vẽ Flowchart "thả nổi" (Flat Ungrouped Nodes):**
+   - Không vẽ hàng loạt node rời rạc nối chằng chịt với nhau mà không có khung `subgraph` bao quanh.
+   - Khi so sánh 2 kiến trúc/luồng (VD: *VM vs Container*, *Cách Sai vs Cách Đúng*) hoặc mô tả các tầng hệ thống (*Edge Layer*, *App Layer*, *DB Layer*), **bắt buộc dùng `subgraph`** để đóng khung từng nhóm rõ ràng.
+2. **Thiết kế Node dạng Card đa dòng (`<br/>`) & Nhãn mũi tên ngắn gọn:**
+   - Gộp mô tả ngắn vào bên trong node bằng `<br/>` (VD: `Node["🐳 Container App<br/>(Khởi động: 50ms)"]`) thay vì đẻ quá nhiều node nhỏ hoặc viết câu văn dài lê thê trên mũi tên làm lệch bố cục.
+   - Đồng bộ chiều phân tầng với sơ đồ ASCII (VD: `App --> Runtime --> Kernel/Hardware`, không vẽ ngược chiều với ASCII).
+3. **Không dùng `direction TB` hoặc `direction LR` bên trong `subgraph`:**
    - Lệnh `direction` bên trong subgraph gây lỗi tương thích trên nhiều phiên bản Mermaid markdown-it của IDE. Hãy để hướng luồng phụ thuộc vào khai báo gốc `graph TD` hoặc `flowchart LR`.
-2. **Không nối mũi tên trực tiếp từ ID của Subgraph:**
+4. **Không nối mũi tên trực tiếp từ ID của Subgraph:**
    - ✅ Đúng: Nối từ một node cụ thể bên trong subgraph hoặc định nghĩa node đại diện.
    - ❌ Sai: `subgraph_id --> node`
 
@@ -55,4 +61,4 @@ Tài liệu trong kho lưu trữ này phục vụ học tập, tra cứu kiến 
 
 ## 3. Phong Cách Trình Bày (Styling & Aesthetics)
 - Đặt tên node rõ ràng, có emoji đại diện (VD: `👑 Master`, `👥 Replica`, `🛡️ Sentinel`, `⚙️ Server`).
-- Sử dụng bảng màu `classDef` hài hòa, độ tương phản cao, hiện đại (dark slate, emerald green, indigo blue, ruby red).
+- Sử dụng bảng màu `classDef` hài hòa, độ tương phản cao, hiện đại (dark slate, emerald green, indigo blue, ruby red) và luôn kèm `font-weight:bold`.

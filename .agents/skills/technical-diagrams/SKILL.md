@@ -40,7 +40,15 @@ sequenceDiagram
     GW-->>Client: 3. Response 200 OK
 ```
 
-### B. Mẫu Sơ Đồ Khối Kiến Trúc (Architecture Topology)
+### B. Mẫu Sơ Đồ Khối Kiến Trúc & So Sánh Phân Tầng (Architecture Topology & Layered Comparison)
+
+> ⚠️ **QUY TẮC BỐ CỤC BẮT BUỘC (TRÁNH SƠ ĐỒ RỐI MẮT / KHÓ NHÌN):**
+> 1. **CẤM vẽ Flowchart "thả nổi" (Flat Ungrouped Nodes):** Tuyệt đối không khai báo 7-10 node rời rạc nối mũi tên chằng chịt với nhau mà không có khung `subgraph` gom nhóm. Kiểu vẽ phẳng rẽ nhánh từ 1 gốc chung kèm chữ dài trên mũi tên sẽ làm biểu đồ bị lệch, rối và cực kỳ khó nhìn.
+> 2. **Bắt buộc gom nhóm bằng `subgraph` + Dùng Card đa dòng (`<br/>`):**
+>    - Khi so sánh 2 kiến trúc (VD: *VM vs Container*, *Cách Sai vs Cách Chuẩn*, *Control Plane vs Worker Node*), phải tách thành các khối `subgraph` song song rõ ràng.
+>    - Gộp thông tin chi tiết vào bên trong node bằng thẻ `<br/>` (tạo thành dạng Card thông tin gọn gàng) thay vì đẻ thêm nhiều node con vụn vặt hoặc nhét câu văn dài lên mũi tên.
+> 3. **Đồng bộ chiều phân tầng với ASCII Box Art:** Nếu sơ đồ ASCII vẽ theo thứ tự từ trên xuống (**App ở trên ➔ OS/Runtime ở giữa ➔ Kernel/Hardware ở dưới**), thì sơ đồ Mermaid cũng phải đi đúng thứ tự `App --> Runtime --> Hardware` (tuyệt đối không vẽ ngược lại `Hardware --> App`).
+> 4. **Luôn thêm `font-weight:bold` vào `classDef`** để chữ trong khối hộp rõ nét, dễ đọc.
 
 ```
                ┌────────────────────────────────────────────────────────┐
@@ -61,10 +69,10 @@ graph TD
     classDef secondary fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold;
 
     subgraph CLUSTER ["TIÊU ĐỀ HỆ THỐNG / CỤM"]
-        A["Node A<br/>(Read + Write)"]:::primary
-        B["Node B<br/>(Read Only)"]:::secondary
+        A["👑 Node A (Primary)<br/>• Read + Write<br/>• Port: 5432"]:::primary
+        B["👥 Node B (Replica)<br/>• Read Only<br/>• Async WAL Stream"]:::secondary
 
-        A <-->|Gossip Protocol| B
+        A <-->|"Gossip Protocol"| B
     end
 ```
 

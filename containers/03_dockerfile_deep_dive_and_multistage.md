@@ -60,18 +60,25 @@ Docker cache từng dòng lệnh trong `Dockerfile` từ trên xuống dưới.
 ```
 
 ```mermaid
-flowchart TD
-    classDef hit fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#fff;
-    classDef miss fill:#b45309,stroke:#f59e0b,stroke-width:2px,color:#fff;
+graph TD
+    classDef bad fill:#881337,stroke:#f43f5e,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef hit fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef fast fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff,font-weight:bold;
 
-    L1["1. FROM base-image (Ít đổi nhất -> Đặt trên cùng)"]:::hit
-    L2["2. COPY package.json / pom.xml / go.mod"]:::hit
-    L3["3. RUN cài đặt Dependencies (Nặng nhất -> Được giữ Cache 100%)"]:::hit
-    L4["4. COPY mã nguồn src/ (Đổi liên tục -> Đặt dưới cùng)"]:::miss
+    subgraph BAD_ORDER ["❌ 1. THỨ TỰ SAI (SỬA 1 DÒNG CODE = MẤT CACHE TOÀN BỘ)"]
+        B1["FROM node:20-alpine"]:::hit
+        B2["COPY . .<br/>💥 Sửa code -> Vỡ Cache từ đây!"]:::bad
+        B3["RUN npm install<br/>❌ Phải tải lại thư viện mất 2 phút"]:::bad
+        B1 --> B2 --> B3
+    end
 
-    L1 -->|"Cache HIT"| L2
-    L2 -->|"Cache HIT"| L3
-    L3 -->|"Cache HIT (Tiết kiệm 95% thời gian)"| L4
+    subgraph GOOD_ORDER ["✅ 2. THỨ TỰ CHUẨN (GIỮ CACHE 100% CHO THƯ VIỆN)"]
+        G1["FROM node:20-alpine<br/>⚡ Cache HIT"]:::hit
+        G2["COPY package*.json ./<br/>⚡ Cache HIT"]:::hit
+        G3["RUN npm ci --omit=dev<br/>⚡ Cache HIT (0.0s - Bỏ qua cài đặt!)"]:::hit
+        G4["COPY ./src ./src<br/>🚀 Chỉ copy lại code (0.5s)"]:::fast
+        G1 --> G2 --> G3 --> G4
+    end
 ```
 
 ---
@@ -149,17 +156,21 @@ Nhưng khi chạy trên Production, bạn **chỉ cần duy nhất file đã bi�
 ```
 
 ```mermaid
-flowchart LR
-    classDef src fill:#1e293b,stroke:#475569,stroke-width:2px,color:#fff;
-    classDef build fill:#b45309,stroke:#f59e0b,stroke-width:2px,color:#fff;
-    classDef prod fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#fff;
+graph TD
+    classDef build fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef trash fill:#881337,stroke:#f43f5e,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef prod fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold;
 
-    Code["📄 Source Code + Dependencies"]:::src
-    S1["🔨 Stage 1: Builder Image (SDK + Compiler ~600MB)"]:::build
-    S2["🚀 Stage 2: Runtime Image (Alpine / Distroless ~18MB)"]:::prod
+    subgraph STAGE_1 ["🔨 STAGE 1: BUILDER (FROM golang:1.22-alpine ~ 350MB)"]
+        S1_SDK["📦 Bộ Compiler, Git, SDK & Thư Viện<br/>(Nặng ~340 MB)"]:::trash
+        S1_BIN["⚙️ File Thực Thi Đã Biên Dịch (/app/api)<br/>(Chỉ nặng 8 MB)"]:::build
+    end
 
-    Code -->|"docker build"| S1
-    S1 -->|"COPY --from=builder (Chỉ lấy file thực thi)"| S2
+    subgraph STAGE_2 ["🚀 STAGE 2: PRODUCTION (FROM alpine:3.20 ~ 15MB)"]
+        S2_FINAL["✅ Base OS Alpine (7MB) + Binary (8MB)<br/>• User: appuser (Non-root)<br/>• Không chứa SDK hay Source Code"]:::prod
+    end
+
+    S1_BIN -->|"COPY --from=builder"| S2_FINAL
 ```
 
 ---

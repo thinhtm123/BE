@@ -60,31 +60,28 @@ Tài liệu này sẽ giúp bạn lột bỏ lớp vỏ "hộp đen" của Docke
 ```
 
 ```mermaid
-flowchart TD
-    classDef hw fill:#1e293b,stroke:#475569,stroke-width:2px,color:#fff;
-    classDef kernel fill:#0f766e,stroke:#14b8a6,stroke-width:2px,color:#fff;
-    classDef vm fill:#be123c,stroke:#f43f5e,stroke-width:2px,color:#fff;
-    classDef cont fill:#1d4ed8,stroke:#3b82f6,stroke-width:2px,color:#fff;
+graph TD
+    classDef app fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef heavy fill:#881337,stroke:#f43f5e,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef light fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold;
+    classDef base fill:#1e293b,stroke:#64748b,stroke-width:2px,color:#fff,font-weight:bold;
 
-    HW["🖥️ Phần Cứng Vật Lý (CPU / RAM / Disk)"]:::hw
-    HostKernel["🐧 Nhân Linux Máy Chủ (Host Kernel)"]:::kernel
+    subgraph VM_STACK ["🐢 1. VIRTUAL MACHINE (MỖI MÁY 1 HỆ ĐIỀU HÀNH RIÊNG)"]
+        VM_App["📦 App + Thư Viện<br/>(Khởi động: 2 - 3 phút)"]:::app
+        VM_OS["💿 Guest OS Riêng (Ubuntu / Debian)<br/>❌ Tốn hàng GB RAM & Disk cho mỗi VM"]:::heavy
+        VM_Hyp["⚙️ Hypervisor (VMware / KVM)<br/>Giả lập phần cứng ảo nặng nề"]:::heavy
+        VM_Base["🐧 Host OS Kernel + 🖥️ Phần Cứng Vật Lý"]:::base
 
-    Hyp["⚙️ Hypervisor (Giả lập CPU/RAM ảo)"]:::vm
-    GuestOS["💿 Guest OS Riêng (Nặng hàng GB)"]:::vm
-    VMApp["📦 Ứng dụng trên VM (Khởi động vài phút)"]:::vm
+        VM_App --> VM_OS --> VM_Hyp --> VM_Base
+    end
 
-    Runtime["⚡ Container Runtime (containerd / runc)"]:::cont
-    C1["🐳 Container 1: Backend API (Khởi động 50ms)"]:::cont
-    C2["🐘 Container 2: PostgreSQL (Khởi động 50ms)"]:::cont
+    subgraph CONT_STACK ["⚡ 2. CONTAINER (DÙNG CHUNG NHÂN LINUX MÁY CHỦ)"]
+        C_App["🐳 Container 1 (API) & 🐘 Container 2 (Postgres)<br/>(Khởi động: 50ms - Chỉ là tiến trình cô lập!)"]:::app
+        C_Run["⚡ Container Runtime (containerd / runc)<br/>✅ Không có Guest OS - Siêu nhẹ (Vài MB)"]:::light
+        C_Base["🐧 Shared Host Linux Kernel (Namespaces + cgroups)<br/>🖥️ Phần Cứng Vật Lý"]:::base
 
-    HW --> HostKernel
-    HostKernel --> Hyp
-    Hyp --> GuestOS
-    GuestOS --> VMApp
-
-    HostKernel -->|"Chia sẻ trực tiếp Kernel qua Namespaces & cgroups"| Runtime
-    Runtime --> C1
-    Runtime --> C2
+        C_App --> C_Run --> C_Base
+    end
 ```
 
 > ⚠️ **Lưu ý quan trọng trên macOS và Windows:**  
