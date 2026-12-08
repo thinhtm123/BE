@@ -60,6 +60,64 @@ sequenceDiagram
 
 ---
 
+### 📜 1.2. Docker & OCI (Open Container Initiative) Là Gì?
+
+Khi Docker mới ra đời (2013), gần như cả thế giới Container bị phụ thuộc vào một công ty duy nhất (Docker Inc.). Để tránh tình trạng độc quyền (**Vendor Lock-in**), năm 2015 Docker cùng Google, Red Hat, Microsoft... dưới sự bảo trợ của **Linux Foundation** đã thành lập **OCI (Open Container Initiative)** — một bộ tiêu chuẩn mở chung cho toàn bộ hệ sinh thái Container.
+
+> **Hiểu ngắn gọn:** OCI giống như **chuẩn cổng USB-C** hay **chuẩn kích thước thùng Container tàu biển**. Không quan trọng thùng hàng được đóng bởi hãng nào (Docker, Podman, Buildah), bất kỳ tàu nào tuân theo chuẩn OCI (containerd, CRI-O, Kubernetes) đều bốc xếp và chạy được 100%!
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                 3 BỘ TIÊU CHUẨN CỐT LÕI CỦA OCI (OPEN STANDARD)                  │
+├──────────────────────────┬───────────────────────────┬───────────────────────────┤
+│ 1. IMAGE SPEC            │ 2. RUNTIME SPEC           │ 3. DISTRIBUTION SPEC      │
+│ (Chuẩn Đóng Gói)         │ (Chuẩn Thực Thi)          │ (Chuẩn Phân Phối)         │
+├──────────────────────────┼───────────────────────────┼───────────────────────────┤
+│ Quy định cấu trúc file   │ Quy định cách giải nén    │ Quy định HTTP API chuẩn   │
+│ của một Image:           │ Image thành Bundle        │ để push / pull Image      │
+│ • Các lớp File (Layers)  │ (rootfs + config.json)    │ giữa Client và Registry:  │
+│ • Manifest & Config JSON │ rồi chạy bằng:            │ • Docker Hub, AWS ECR     │
+│ ➔ Build bằng Docker,     │   runc, crun, gVisor,     │ • GitHub GHCR, Harbor     │
+│   chạy trên Podman/K8s!  │   Kata Containers...      │                           │
+└──────────────────────────┴───────────────────────────┴───────────────────────────┘
+```
+
+```mermaid
+graph TD
+    classDef tool fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff,font-weight:bold
+    classDef oci fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#fef3c7,font-weight:bold
+    classDef runtime fill:#065f46,stroke:#10b981,stroke-width:2px,color:#fff,font-weight:bold
+
+    subgraph BUILD_TOOLS ["CÔNG CỤ BUILD (TẠO IMAGE)"]
+        DockerBuild["🐳 Docker Build<br/>(Dockerfile)"]:::tool
+        PodmanBuild["🦭 Podman / Buildah<br/>(Daemonless)"]:::tool
+    end
+
+    subgraph OCI_STANDARDS ["TIÊU CHUẨN MỞ OCI (LINUX FOUNDATION)"]
+        ImgSpec["📦 OCI Image Spec<br/>(Layers + Manifest + Config)"]:::oci
+        DistSpec["☁️ OCI Distribution Spec<br/>(Docker Hub / AWS ECR / GHCR)"]:::oci
+        RunSpec["⚙️ OCI Runtime Spec<br/>(rootfs + config.json)"]:::oci
+    end
+
+    subgraph RUNTIMES ["MÔI TRƯỜNG CHẠY (BẤT KỲ HÃNG NÀO)"]
+        Runc["⚡ runc / crun<br/>(Docker & Kubernetes containerd)"]:::runtime
+        Kata["🛡️ gVisor / Kata Containers<br/>(Chạy cô lập bảo mật cao)"]:::runtime
+    end
+
+    DockerBuild -->|"Đóng gói chuẩn"| ImgSpec
+    PodmanBuild -->|"Đóng gói chuẩn"| ImgSpec
+    ImgSpec -->|"Push / Pull"| DistSpec
+    DistSpec -->|"Giải nén Bundle"| RunSpec
+    RunSpec -->|"Thực thi"| Runc
+    RunSpec -->|"Thực thi"| Kata
+```
+
+#### 🎯 Câu hỏi thực tế: *"Tại sao Kubernetes khai tử Docker (`dockershim`) nhưng Image ta build bằng Docker vẫn chạy ầm ầm trên K8s?"*
+- Kubernetes chỉ bỏ tầng trung gian thừa thãi (`dockerd`) để gọi thẳng xuống **`containerd`** hoặc **`CRI-O`** cho nhẹ và nhanh hơn.
+- Vì **Docker Image tuân thủ 100% chuẩn OCI Image Spec**, nên bạn vẫn thoải mái viết `Dockerfile`, dùng `docker build` trên máy cá nhân, đẩy lên Registry và deploy lên Kubernetes mà **không cần sửa bất kỳ dòng nào**!
+
+---
+
 ## 🔄 2. Vòng Đời Trạng Thái Của Container (Container Lifecycle) & Các Mã Thoát (Exit Codes)
 
 Một Container từ lúc sinh ra đến lúc bị xóa sẽ đi qua các trạng thái sau:

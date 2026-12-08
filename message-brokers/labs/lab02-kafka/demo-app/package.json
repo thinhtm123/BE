@@ -1,0 +1,14 @@
+{
+  "name": "kafka-ecommerce-demo",
+  "version": "1.0.0",
+  "description": "Mini E-Commerce Event-Driven Demo with Apache Kafka (Order Producer + Email & Loyalty Consumers)",
+  "scripts": {
+    "order-api": "node order-service.js",
+    "email-worker": "node email-consumer.js",
+    "loyalty-worker": "node loyalty-consumer.js",
+    "test-orders": "node send-sample-orders.js"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4"
+  }
+}
