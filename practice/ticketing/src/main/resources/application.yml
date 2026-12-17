@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: ticketing
+
+  datasource:
+    url: jdbc:postgresql://localhost:5434/ticketing
+    username: ticketing
+    password: ticketing
+    hikari:
+      maximum-pool-size: 10
+      pool-name: ticketing-pool
+
+  jpa:
+    # Hibernate chi duoc KIEM TRA schema, khong duoc tu sua. Schema do Flyway quan ly.
+    hibernate:
+      ddl-auto: validate
+    # Tat open-in-view: tranh giu connection suot ca vong doi request
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  threads:
+    virtual:
+      enabled: true
+
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-stacktrace: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    # Sắp endpoint theo GET → POST → PUT → DELETE, mặc định nó sắp theo thứ tự quét được
+    operations-sorter: method
+    tags-sorter: alpha
+    # Giữ nguyên giá trị đã gõ sau khi bấm Try it out, khỏi nhập lại từ đầu
+    try-it-out-enabled: true
+  api-docs:
+    path: /v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: INFO
+    com.shop.ticketing: DEBUG
+    # Bật 2 dòng dưới khi cần soi SQL thật mà Hibernate sinh ra (GĐ1 sẽ cần)
+    # org.hibernate.SQL: DEBUG
+    # org.hibernate.orm.jdbc.bind: TRACE
+
+  # Nhét requestId vào mọi dòng log. %X là lấy từ MDC, ":-" là giá trị mặc định khi rỗng
+  # (ví dụ log lúc khởi động, chưa có request nào).
+  pattern:
+    level: "%5p [${spring.application.name},%X{requestId:-}]"

@@ -1,0 +1,91 @@
+### Ticketing API — kịch bản thử tay
+#
+# Cách dùng:
+#   IntelliJ IDEA  : bấm nút ▶ màu xanh bên trái mỗi request
+#   VS Code        : cài extension "REST Client" (humao.rest-client), bấm "Send Request"
+#
+# Mỗi khối ngăn nhau bằng dòng ### và có thể chạy độc lập.
+# Khác Swagger ở chỗ: file này nằm trong Git, nên kịch bản đi theo dự án.
+
+@host = http://localhost:8080
+
+### Sức khoẻ ứng dụng (phải thấy status UP và db UP)
+GET {{host}}/actuator/health
+
+### Danh sách sự kiện
+GET {{host}}/api/events
+
+### Lọc theo thành phố
+GET {{host}}/api/events?city=Hà Nội
+
+### Lọc theo thành phố không có sự kiện nào (phải trả mảng rỗng)
+GET {{host}}/api/events?city=Đà Nẵng
+
+### Chi tiết sự kiện kèm các loại vé
+GET {{host}}/api/events/1
+
+### Truyền sẵn mã định danh để lần vết trong log
+# Tìm "theo-doi-tu-ide" trong log của app là thấy đúng request này
+GET {{host}}/api/events/1
+X-Request-Id: theo-doi-tu-ide
+
+### Sự kiện không tồn tại (phải trả 404 + ProblemDetail)
+GET {{host}}/api/events/9999
+
+### Tạo sự kiện mới (phải trả 201 kèm id vừa sinh)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "name": "Đêm nhạc Hà Anh Tuấn",
+  "venue": "Trung tâm Hội nghị Quốc gia",
+  "city": "Hà Nội",
+  "startsAt": "2027-06-20T12:00:00Z",
+  "ticketTypes": [
+    { "name": "Hạng Rose", "priceVnd": 5000000, "quantity": 50 },
+    { "name": "Hạng Thường", "priceVnd": 900000, "quantity": 500 }
+  ]
+}
+
+### LỖI: không có loại vé nào (phải trả 400 + errors.ticketTypes)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "name": "Sự kiện thiếu vé",
+  "venue": "Nhà hát Thành phố",
+  "city": "Hồ Chí Minh",
+  "startsAt": "2030-01-01T12:00:00Z",
+  "ticketTypes": []
+}
+
+### LỖI: ngày diễn ra nằm trong quá khứ (phải trả 400 + errors.startsAt)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "name": "Sự kiện đã qua",
+  "venue": "Nhà hát Lớn",
+  "city": "Hà Nội",
+  "startsAt": "2020-01-01T12:00:00Z",
+  "ticketTypes": [
+    { "name": "Thường", "priceVnd": 500000, "quantity": 100 }
+  ]
+}
+
+### LỖI: số lượng vé bằng 0 (phải trả 400 + errors cho phần tử trong mảng)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "name": "Sự kiện vé rỗng",
+  "venue": "Nhà hát Lớn",
+  "city": "Hà Nội",
+  "startsAt": "2030-01-01T12:00:00Z",
+  "ticketTypes": [
+    { "name": "Thường", "priceVnd": 500000, "quantity": 0 }
+  ]
+}
+
+### Đặc tả OpenAPI dạng JSON (thứ Swagger UI đọc để vẽ giao diện)
+GET {{host}}/v3/api-docs

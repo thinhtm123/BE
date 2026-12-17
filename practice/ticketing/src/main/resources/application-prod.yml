@@ -1,0 +1,37 @@
+# Cấu hình khi chạy thật: kích hoạt bằng --spring.profiles.active=prod
+#
+# Khác biệt duy nhất đáng kể so với dev là ĐỊNH DẠNG LOG.
+# Dev cần log dễ đọc bằng mắt. Production cần log máy đọc được, vì nó sẽ bị
+# Filebeat/Fluent Bit hút vào Elasticsearch — mà muốn lọc theo trường
+# (requestId, status, tên logger) thì log phải là JSON có cấu trúc.
+#
+# "ecs" = Elastic Common Schema, chuẩn tên trường của chính Elastic nên đổ vào
+# Elasticsearch là khớp luôn, không phải viết pipeline bóc tách bằng regex.
+# Tính năng structured logging này có sẵn từ Spring Boot 3.4, không cần thư viện ngoài.
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: INFO
+    com.shop.ticketing: INFO
+
+spring:
+  jpa:
+    # Không bao giờ để Hibernate in SQL ở production: tốn I/O và dễ lộ dữ liệu
+    show-sql: false
+
+# TẮT Swagger ở production. Để mở là tặng kẻ tấn công bản đồ đầy đủ của toàn bộ API
+# kèm cấu trúc dữ liệu — xem security/08_api_security_best_practices.md.
+# Cần xem tài liệu API ở môi trường thật thì xuất /v3/api-docs ra file lúc build,
+# rồi host riêng sau xác thực.
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
